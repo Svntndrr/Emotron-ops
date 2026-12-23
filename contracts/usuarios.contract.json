@@ -1,0 +1,359 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "emotron-ops · Módulo usuarios",
+    "version": "0.1.0",
+    "description": "Contrato piloto del módulo usuarios: gestión de usuarios y RBAC con 6 roles. Spec funcional: docs/specs/usuarios.spec.md. No modificar sin explicitar el cambio primero (ver .cursor/rules/00-global.mdc).",
+    "x-estado": "BORRADOR",
+    "x-spec": "docs/specs/usuarios.spec.md"
+  },
+  "servers": [
+    { "url": "/api/v1", "description": "Base relativa" }
+  ],
+  "security": [
+    { "sesion": [] }
+  ],
+  "tags": [
+    { "name": "usuarios", "description": "CRUD de usuarios (solo ADMIN)" },
+    { "name": "perfil", "description": "Datos del usuario autenticado" },
+    { "name": "roles", "description": "Catálogo de roles" }
+  ],
+  "paths": {
+    "/usuarios": {
+      "get": {
+        "tags": ["usuarios"],
+        "operationId": "listarUsuarios",
+        "summary": "Listar usuarios (paginado)",
+        "x-roles": ["ADMIN"],
+        "parameters": [
+          { "$ref": "#/components/parameters/Pagina" },
+          { "$ref": "#/components/parameters/TamanoPagina" },
+          { "name": "q", "in": "query", "description": "Búsqueda por nombre o email (contiene, sin distinguir mayúsculas)", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "rol", "in": "query", "schema": { "$ref": "#/components/schemas/Rol" } },
+          { "name": "activo", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "orden", "in": "query", "schema": { "type": "string", "enum": ["nombre", "-nombre", "creado_en", "-creado_en"], "default": "nombre" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de usuarios",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UsuarioPagina" } } }
+          },
+          "400": { "$ref": "#/components/responses/ErrorValidacion" },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "post": {
+        "tags": ["usuarios"],
+        "operationId": "crearUsuario",
+        "summary": "Crear usuario",
+        "x-roles": ["ADMIN"],
+        "x-auditoria": "USUARIO_CREADO",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UsuarioCrear" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario creado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "400": { "$ref": "#/components/responses/ErrorValidacion" },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "409": { "$ref": "#/components/responses/EmailDuplicado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/usuarios/{id}": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+      ],
+      "get": {
+        "tags": ["usuarios"],
+        "operationId": "obtenerUsuario",
+        "summary": "Obtener usuario por id",
+        "x-roles": ["ADMIN"],
+        "responses": {
+          "200": {
+            "description": "Usuario",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "404": { "$ref": "#/components/responses/UsuarioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "patch": {
+        "tags": ["usuarios"],
+        "operationId": "actualizarUsuario",
+        "summary": "Actualizar usuario (parcial)",
+        "x-roles": ["ADMIN"],
+        "x-auditoria": "USUARIO_ACTUALIZADO",
+        "parameters": [
+          { "name": "If-Match", "in": "header", "required": false, "description": "Valor de `version` para control de concurrencia optimista", "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UsuarioActualizar" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuario actualizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "400": { "$ref": "#/components/responses/ErrorValidacion" },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "404": { "$ref": "#/components/responses/UsuarioNoEncontrado" },
+          "409": { "$ref": "#/components/responses/Conflicto" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      },
+      "delete": {
+        "tags": ["usuarios"],
+        "operationId": "desactivarUsuario",
+        "summary": "Desactivar usuario (baja lógica, no borra registros)",
+        "x-roles": ["ADMIN"],
+        "x-auditoria": "USUARIO_DESACTIVADO",
+        "responses": {
+          "204": { "description": "Usuario desactivado" },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "404": { "$ref": "#/components/responses/UsuarioNoEncontrado" },
+          "409": { "$ref": "#/components/responses/Conflicto" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/usuarios/{id}/reactivar": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+      ],
+      "post": {
+        "tags": ["usuarios"],
+        "operationId": "reactivarUsuario",
+        "summary": "Reactivar usuario desactivado",
+        "x-roles": ["ADMIN"],
+        "x-auditoria": "USUARIO_REACTIVADO",
+        "responses": {
+          "200": {
+            "description": "Usuario reactivado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "404": { "$ref": "#/components/responses/UsuarioNoEncontrado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/usuarios/me": {
+      "get": {
+        "tags": ["perfil"],
+        "operationId": "obtenerPerfil",
+        "summary": "Datos y permisos del usuario autenticado",
+        "x-roles": ["ADMIN", "PROYECTOS", "VENTAS", "COMPRAS", "GERENCIA", "BODEGA"],
+        "responses": {
+          "200": {
+            "description": "Perfil",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Perfil" } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
+    "/roles": {
+      "get": {
+        "tags": ["roles"],
+        "operationId": "listarRoles",
+        "summary": "Catálogo de roles disponibles",
+        "x-roles": ["ADMIN"],
+        "responses": {
+          "200": {
+            "description": "Roles",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/RolDetalle" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "403": { "$ref": "#/components/responses/SinPermiso" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sesion": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "emotron_sesion",
+        "description": "Cookie de sesión HttpOnly + Secure. Mecanismo definitivo de autenticación pendiente (PENDIENTES.md P-007)."
+      }
+    },
+    "parameters": {
+      "Pagina": { "name": "pagina", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "TamanoPagina": { "name": "tamano", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } }
+    },
+    "schemas": {
+      "Rol": {
+        "type": "string",
+        "enum": ["ADMIN", "PROYECTOS", "VENTAS", "COMPRAS", "GERENCIA", "BODEGA"]
+      },
+      "RolDetalle": {
+        "type": "object",
+        "required": ["codigo", "nombre", "descripcion"],
+        "properties": {
+          "codigo": { "$ref": "#/components/schemas/Rol" },
+          "nombre": { "type": "string", "examples": ["Proyectos / Ingeniería"] },
+          "descripcion": { "type": "string" }
+        }
+      },
+      "Usuario": {
+        "type": "object",
+        "required": ["id", "nombre", "email", "roles", "activo", "version", "creado_en", "actualizado_en"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "nombre": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "cargo": { "type": ["string", "null"], "maxLength": 120 },
+          "roles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/components/schemas/Rol" } },
+          "activo": { "type": "boolean" },
+          "ultimo_acceso_en": { "type": ["string", "null"], "format": "date-time" },
+          "version": { "type": "integer", "minimum": 1, "description": "Concurrencia optimista" },
+          "creado_en": { "type": "string", "format": "date-time" },
+          "actualizado_en": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UsuarioCrear": {
+        "type": "object",
+        "required": ["nombre", "email", "roles"],
+        "additionalProperties": false,
+        "properties": {
+          "nombre": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "cargo": { "type": ["string", "null"], "maxLength": 120 },
+          "roles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/components/schemas/Rol" } }
+        }
+      },
+      "UsuarioActualizar": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "nombre": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "cargo": { "type": ["string", "null"], "maxLength": 120 },
+          "roles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/components/schemas/Rol" } }
+        }
+      },
+      "UsuarioPagina": {
+        "type": "object",
+        "required": ["items", "pagina", "tamano", "total"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Usuario" } },
+          "pagina": { "type": "integer" },
+          "tamano": { "type": "integer" },
+          "total": { "type": "integer" }
+        }
+      },
+      "Perfil": {
+        "type": "object",
+        "required": ["id", "nombre", "email", "roles", "permisos"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "nombre": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "roles": { "type": "array", "items": { "$ref": "#/components/schemas/Rol" } },
+          "permisos": {
+            "type": "array",
+            "description": "Permisos efectivos calculados en servidor. El frontend los usa solo para mostrar/ocultar UI.",
+            "items": { "type": "string", "examples": ["usuarios:gestionar"] }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "VALIDATION_ERROR",
+                  "UNAUTHENTICATED",
+                  "FORBIDDEN",
+                  "USUARIO_NO_ENCONTRADO",
+                  "EMAIL_DUPLICADO",
+                  "CONFLICTO_VERSION",
+                  "ULTIMO_ADMIN",
+                  "AUTO_DESACTIVACION",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": { "type": "string", "description": "Mensaje legible en español. El frontend decide por `code`, no por `message`." },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["campo", "motivo"],
+                  "properties": {
+                    "campo": { "type": "string" },
+                    "motivo": { "type": "string" }
+                  }
+                }
+              },
+              "trace_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "ErrorValidacion": {
+        "description": "Datos inválidos (VALIDATION_ERROR)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "VALIDATION_ERROR", "message": "Datos inválidos.", "details": [{ "campo": "email", "motivo": "Formato inválido" }] } } } }
+      },
+      "NoAutenticado": {
+        "description": "Sin sesión válida (UNAUTHENTICATED)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "UNAUTHENTICATED", "message": "Debes iniciar sesión." } } } }
+      },
+      "SinPermiso": {
+        "description": "Rol sin permiso (FORBIDDEN)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "FORBIDDEN", "message": "No tienes permiso para esta acción." } } } }
+      },
+      "UsuarioNoEncontrado": {
+        "description": "Usuario inexistente (USUARIO_NO_ENCONTRADO)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "USUARIO_NO_ENCONTRADO", "message": "El usuario no existe." } } } }
+      },
+      "EmailDuplicado": {
+        "description": "Email ya registrado (EMAIL_DUPLICADO)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "EMAIL_DUPLICADO", "message": "Ya existe un usuario con ese email." } } } }
+      },
+      "Conflicto": {
+        "description": "Conflicto de estado: CONFLICTO_VERSION, ULTIMO_ADMIN o AUTO_DESACTIVACION",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "ULTIMO_ADMIN", "message": "No se puede quitar el rol ADMIN al último administrador activo." } } } }
+      },
+      "ErrorInterno": {
+        "description": "Error inesperado (INTERNAL_ERROR)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
+          "example": { "error": { "code": "INTERNAL_ERROR", "message": "Error inesperado. Intenta nuevamente.", "trace_id": "a1b2c3" } } } }
+      }
+    }
+  }
+}

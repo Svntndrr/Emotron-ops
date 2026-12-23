@@ -1,0 +1,44 @@
+---
+description: Reglas para la capa backend (RBAC, inventario transaccional, auditoría, PDF de OC y LaudusClient con Outbox).
+globs: backend/**/*_backend/**
+alwaysApply: false
+---
+
+# Capa backend — `backend/*_backend/`
+
+## RBAC estricto en servidor
+- Toda ruta protegida valida autenticación y rol en servidor, sin excepción.
+- Roles: `ADMIN`, `PROYECTOS`, `VENTAS`, `COMPRAS`, `GERENCIA`, `BODEGA`.
+- Denegar por defecto: si un permiso no está explícito en la spec, se rechaza con `403 FORBIDDEN`.
+- Matriz de permisos centralizada (un solo lugar), nunca dispersa en controladores.
+
+## Inventario transaccional
+- Movimientos de stock (reserva, recepción, salida a proyecto, ajuste) dentro de transacciones de base de datos.
+- Usar bloqueo de filas (`SELECT ... FOR UPDATE` o equivalente) para evitar sobreconsumo concurrente.
+- Stock como libro de movimientos (ledger) + saldo derivado; nunca sobrescribir saldo sin movimiento asociado.
+- Definición de físico vs. comprometido vs. disponible: `[PENDIENTE]` (ver `PENDIENTES.md` #1).
+
+## Auditoría
+- Toda acción de escritura registra: **quién** (usuario_id), **cuándo** (timestamp UTC), **qué** (entidad, id, acción, valores antes/después), **desde dónde** (IP/user-agent si aplica).
+- Tabla de auditoría append-only; no se edita ni borra desde la app.
+
+## PDF de Orden de Compra
+- Nombre de archivo obligatorio: `Orden de Compra [N°] - [PROVEEDOR].pdf`
+  - Ej: `Orden de Compra 1234 - ACME LTDA.pdf`.
+  - Sanitizar caracteres inválidos de sistema de archivos (`/ \ : * ? " < > |`).
+- Generar solo tras aprobación gerencial registrada.
+- Ruta de guardado configurable por variable de entorno (destino final `[PENDIENTE]`, ver `PENDIENTES.md` #6).
+
+## Integración Laudus
+- Toda comunicación pasa por la interfaz `LaudusClient`. Implementaciones:
+  - `MockLaudusClient` (inicial, por defecto en desarrollo/tests).
+  - `HttpLaudusClient` (cuando existan endpoints y sandbox confirmados, `PENDIENTES.md` #5).
+- **Patrón Outbox**: la operación de negocio y el registro en `laudus_outbox` se escriben en la misma transacción. Un worker procesa la cola con reintentos exponenciales, `idempotency_key` por evento y estados `PENDIENTE | ENVIADO | ERROR | DESCARTADO`.
+- Nunca llamar a Laudus dentro de la transacción de negocio ni desde el frontend.
+- Credenciales solo en variables de entorno / gestor de secretos; nunca en el repo.
+
+## Convenciones
+- Tablas SQL en snake_case plural **sin sufijos de capa** (`usuarios`, `ordenes_compra`, `laudus_outbox`).
+- Respuestas y errores exactamente como en `contracts/`. Formato de error: `{ "error": { "code", "message", "details" } }`.
+- Listados con paginación e índices para cumplir NFR <2s.
+- Lógica de negocio no aprobada → `PENDIENTES.md`, no implementar supuestos.

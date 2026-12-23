@@ -1,0 +1,29 @@
+---
+description: Reglas para la capa frontend (consumo de contratos, DTOs y mocks tipados).
+globs: frontend/**/*_frontend/**
+alwaysApply: false
+---
+
+# Capa frontend — `frontend/*_frontend/`
+
+## Permitido
+- Consumo de endpoints definidos en `contracts/*.contract.json`.
+- DTOs/tipos derivados del contrato (idealmente generados, no escritos a mano divergiendo).
+- Mocks tipados que respeten exactamente el contrato (mismos campos, tipos y códigos de error).
+- Implementación de los estados de UI definidos en `design/*_diseno/` (vacío, cargando, error, sin permiso).
+- Validaciones de formulario **de conveniencia** (UX), siempre repetidas en backend.
+- Ocultar/mostrar elementos según rol solo como ayuda visual.
+
+## Prohibido (lógica crítica en cliente)
+- RBAC real: el cliente nunca decide permisos; el backend responde `403` y el frontend lo muestra.
+- Cálculo de umbrales de aprobación o determinación de quién aprueba.
+- Descuento, reserva o cálculo de stock.
+- Cálculo de totales oficiales de OC, impuestos o tipo de cambio.
+- Llamadas directas a la API de Laudus o almacenamiento de credenciales.
+- Inventar campos no presentes en el contrato.
+
+## Convenciones
+- Estructura sugerida por módulo: `api/` (cliente HTTP), `types/` (DTOs), `mocks/`, `pages/`, `components/`.
+- Errores manejados por `code` del contrato, no por texto del mensaje.
+- Paginación siempre server-side en listados.
+- Si el contrato no cubre un caso: proponer cambio de contrato explícitamente, no improvisar.

@@ -1,0 +1,38 @@
+---
+description: Reglas globales del proyecto emotron-ops (idioma, alcance, fuentes de verdad, contratos y nomenclatura).
+alwaysApply: true
+---
+
+# Reglas globales — emotron-ops
+
+## Idioma
+- Todo en español: respuestas, documentación, comentarios, mensajes de commit y textos de UI.
+- Identificadores de código pueden ir en inglés o español, pero consistentes dentro de cada módulo.
+
+## Alcance MVP
+- Aplicación web interna para 10 a 20 usuarios de Emotron.
+- Diseñar para simplicidad y mantenibilidad, no para escala masiva. Evitar microservicios, colas distribuidas complejas o infraestructura sobredimensionada.
+
+## Fuente de verdad
+- **Laudus ERP es la fuente contable y tributaria.** Esta app es la capa operativa previa y complementaria.
+- Flujo: Ventas/Cotizaciones → Proyectos/Ingeniería y BOM → Validación de stock en Bodega → Compras y Aprobación Gerencial en 1 clic → PDF oficial + sincronización API REST con Laudus → Recepción contra OC y Salida a Proyecto.
+- Nunca duplicar lógica contable/tributaria de Laudus en esta app.
+
+## Reglas de negocio
+- **No inventar reglas de negocio no aprobadas.** Si falta información (umbrales, estados, cálculos, permisos), registrar la duda en `PENDIENTES.md` y marcar el punto en código/docs como `[PENDIENTE]`.
+- Diferenciar siempre hechos confirmados de supuestos: los supuestos se etiquetan `[INFERENCIA]`.
+- Solo los documentos en `docs/levantamiento/03-aprobados/` y `docs/specs/` se consideran requerimientos vigentes.
+
+## Contratos
+- `contracts/` es el acuerdo entre diseño, frontend y backend.
+- **No modificar archivos de `contracts/` sin explicitarlo primero** (qué cambia, por qué, impacto en frontend/backend) y esperar confirmación.
+- Todo cambio de contrato incrementa `version` y se refleja en la spec correspondiente de `docs/specs/`.
+
+## Estructura y nomenclatura
+- Separación por capa y dominio: `design/<dominio>_diseno/`, `frontend/<dominio>_frontend/`, `backend/<dominio>_backend/`.
+- Dominios: `usuarios`, `proyectos`, `bodega`, `compras`, `aprobaciones`, `integraciones`.
+- **Nunca usar sufijos `_frontend`, `_backend` (ni `_diseno`) en nombres de tablas SQL**, columnas, enums de base de datos ni endpoints. Tablas: snake_case plural sin sufijos de capa (ej: `usuarios`, `ordenes_compra`).
+- No cruzar capas: diseño no contiene código, frontend no contiene lógica crítica, backend no contiene UI.
+
+## Decisiones
+- Decisiones de arquitectura relevantes se documentan como ADR en `docs/adr/NNNN-titulo.md`.

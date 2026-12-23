@@ -1,0 +1,31 @@
+---
+description: Reglas para la capa de diseño (UX, flujos, wireframes, estados de UI).
+globs: design/**/*_diseno/**
+alwaysApply: false
+---
+
+# Capa de diseño — `design/*_diseno/`
+
+## Permitido
+- Flujos de usuario (pasos, decisiones, actores por rol).
+- Wireframes (Markdown, Mermaid, imágenes, enlaces a Figma).
+- Inventario de pantallas y componentes.
+- Copys y microcopys en español.
+- Estados de UI **obligatorios** por pantalla:
+  - **Vacío**: sin datos aún; indicar acción sugerida.
+  - **Cargando**: skeleton o indicador; nunca pantalla en blanco.
+  - **Error**: mensaje entendible + acción de reintento.
+  - **Sin permiso**: el rol no tiene acceso; no mostrar datos parciales.
+  - (Opcional) **Éxito/confirmación** y **conflicto** (dato modificado por otro usuario).
+- Referencias a campos usando los nombres del contrato en `contracts/`.
+
+## Prohibido
+- SQL, esquemas de base de datos o nombres de tablas.
+- Lógica de backend (transacciones, cálculos de stock, umbrales de aprobación).
+- Detalles internos de la API de Laudus (endpoints, credenciales, payloads).
+- Código de frontend productivo.
+
+## Convenciones
+- Un archivo por flujo: `flujo-<nombre>.md`. Un archivo por pantalla: `pantalla-<nombre>.md`.
+- Cada pantalla declara qué roles la ven y con qué acciones.
+- Dudas de negocio → `PENDIENTES.md`, no resolverlas en el diseño.
