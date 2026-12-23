@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "emotron-ops · Módulo usuarios",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Contrato piloto del módulo usuarios: gestión de usuarios y RBAC con 6 roles. Spec funcional: docs/specs/usuarios.spec.md. No modificar sin explicitar el cambio primero (ver .cursor/rules/00-global.mdc).",
     "x-estado": "BORRADOR",
     "x-spec": "docs/specs/usuarios.spec.md"
@@ -67,6 +67,23 @@
         }
       }
     },
+    "/usuarios/me": {
+      "get": {
+        "tags": ["perfil"],
+        "operationId": "obtenerPerfil",
+        "summary": "Datos y permisos del usuario autenticado",
+        "description": "Registrar en el router ANTES que /usuarios/{id}; si no, 'me' se interpreta como id.",
+        "x-roles": ["ADMIN", "PROYECTOS", "VENTAS", "COMPRAS", "GERENCIA", "BODEGA"],
+        "responses": {
+          "200": {
+            "description": "Perfil",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Perfil" } } }
+          },
+          "401": { "$ref": "#/components/responses/NoAutenticado" },
+          "500": { "$ref": "#/components/responses/ErrorInterno" }
+        }
+      }
+    },
     "/usuarios/{id}": {
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
@@ -92,9 +109,10 @@
         "operationId": "actualizarUsuario",
         "summary": "Actualizar usuario (parcial)",
         "x-roles": ["ADMIN"],
-        "x-auditoria": "USUARIO_ACTUALIZADO",
+        "x-auditoria": ["USUARIO_ACTUALIZADO", "USUARIO_ROLES_CAMBIADOS"],
+        "x-auditoria-nota": "USUARIO_ROLES_CAMBIADOS se registra solo si cambia el campo roles.",
         "parameters": [
-          { "name": "If-Match", "in": "header", "required": false, "description": "Valor de `version` para control de concurrencia optimista", "schema": { "type": "integer" } }
+          { "name": "If-Match", "in": "header", "required": false, "description": "ETag del usuario (derivado de `version`) para control de concurrencia optimista. Ej: \"3\"", "schema": { "type": "string" } }
         ],
         "requestBody": {
           "required": true,
@@ -151,22 +169,6 @@
         }
       }
     },
-    "/usuarios/me": {
-      "get": {
-        "tags": ["perfil"],
-        "operationId": "obtenerPerfil",
-        "summary": "Datos y permisos del usuario autenticado",
-        "x-roles": ["ADMIN", "PROYECTOS", "VENTAS", "COMPRAS", "GERENCIA", "BODEGA"],
-        "responses": {
-          "200": {
-            "description": "Perfil",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Perfil" } } }
-          },
-          "401": { "$ref": "#/components/responses/NoAutenticado" },
-          "500": { "$ref": "#/components/responses/ErrorInterno" }
-        }
-      }
-    },
     "/roles": {
       "get": {
         "tags": ["roles"],
@@ -195,7 +197,8 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "emotron_sesion",
-        "description": "Cookie de sesión HttpOnly + Secure. Mecanismo definitivo de autenticación pendiente (PENDIENTES.md P-007)."
+        "description": "[INFERENCIA] Cookie de sesión HttpOnly + Secure. Mecanismo definitivo (local vs. SSO) pendiente: PENDIENTES.md P-007.",
+        "x-inferencia": "P-007"
       }
     },
     "parameters": {
@@ -345,7 +348,8 @@
           "example": { "error": { "code": "EMAIL_DUPLICADO", "message": "Ya existe un usuario con ese email." } } } }
       },
       "Conflicto": {
-        "description": "Conflicto de estado: CONFLICTO_VERSION, ULTIMO_ADMIN o AUTO_DESACTIVACION",
+        "description": "Conflicto de estado: CONFLICTO_VERSION, ULTIMO_ADMIN o AUTO_DESACTIVACION. [INFERENCIA] ULTIMO_ADMIN y AUTO_DESACTIVACION pendientes de validar (P-007).",
+        "x-inferencia": "P-007",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" },
           "example": { "error": { "code": "ULTIMO_ADMIN", "message": "No se puede quitar el rol ADMIN al último administrador activo." } } } }
       },

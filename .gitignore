@@ -1,0 +1,27 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+
+# PDFs generados (Órdenes de Compra)
+storage/
+pdfs/
+generated-pdfs/
+**/ordenes_compra_pdf/
+
+# Respaldos locales
+*.bak
+*.sql
+backups/
+
+# Logs
+*.log

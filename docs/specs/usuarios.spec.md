@@ -1,7 +1,7 @@
 # Spec — Módulo `usuarios` (piloto)
 
 - **Estado**: BORRADOR
-- **Versión**: 0.1.0
+- **Versión**: 0.1.1
 - **Contrato**: `contracts/usuarios.contract.json`
 - **Carpetas**: `design/usuarios_diseno/` · `frontend/usuarios_frontend/` · `backend/usuarios_backend/`
 
@@ -53,15 +53,19 @@ Base: `/api/v1`. Detalle de esquemas en el contrato.
 | GET | `/usuarios/me` | Perfil + permisos efectivos | Todos | 200 |
 | GET | `/roles` | Catálogo de roles | ADMIN | 200 |
 
+**Registro de rutas (backend)**: `/usuarios/me` debe registrarse **antes** que `/usuarios/{id}`. Si no, el router interpreta `me` como `id` y responde `404`/`400` en vez del perfil.
+
+**Autenticación**: [INFERENCIA] sesión vía cookie `emotron_sesion` (HttpOnly + Secure). Mecanismo definitivo (local vs. SSO) pendiente en P-007.
+
 ## 5. Reglas del módulo
 
 1. **Email único** (comparación sin distinguir mayúsculas). Duplicado → `409 EMAIL_DUPLICADO`.
 2. **Al menos un rol** por usuario.
 3. **Sin borrado físico**: `DELETE` desactiva (`activo = false`) para preservar auditoría y trazabilidad de OC/aprobaciones.
 4. Usuario desactivado no puede iniciar sesión; sus sesiones activas se invalidan.
-5. **Último admin**: no se puede desactivar ni quitar `ADMIN` al último administrador activo → `409 ULTIMO_ADMIN`. *(Regla técnica de seguridad operativa.)*
-6. **Auto-desactivación**: un admin no puede desactivarse a sí mismo → `409 AUTO_DESACTIVACION`.
-7. **Concurrencia optimista**: `PATCH` acepta `If-Match: <version>`; si no coincide → `409 CONFLICTO_VERSION`.
+5. [INFERENCIA] **Último admin**: no se puede desactivar ni quitar `ADMIN` al último administrador activo → `409 ULTIMO_ADMIN`. Validar en P-007.
+6. [INFERENCIA] **Auto-desactivación**: un admin no puede desactivarse a sí mismo → `409 AUTO_DESACTIVACION`. Validar en P-007.
+7. **Concurrencia optimista**: `PATCH` acepta `If-Match: "<etag>"` (ETag string derivado de `version`); si no coincide → `409 CONFLICTO_VERSION`.
 8. `email` no editable tras creación. [INFERENCIA] Validar si se requiere cambio de email.
 9. `permisos` en `/usuarios/me` se calculan en servidor; el frontend solo los usa para UI.
 
@@ -83,8 +87,17 @@ Formato único: `{ "error": { "code", "message", "details?", "trace_id?" } }`.
 
 ## 7. Auditoría
 
-Eventos registrados (quién, cuándo, qué, antes/después):
-`USUARIO_CREADO`, `USUARIO_ACTUALIZADO`, `USUARIO_ROLES_CAMBIADOS`, `USUARIO_DESACTIVADO`, `USUARIO_REACTIVADO`, `SESION_INICIADA`, `SESION_FALLIDA`.
+Eventos registrados por este módulo (quién, cuándo, qué, antes/después):
+
+| Evento | Endpoint |
+|---|---|
+| `USUARIO_CREADO` | `POST /usuarios` |
+| `USUARIO_ACTUALIZADO` | `PATCH /usuarios/{id}` |
+| `USUARIO_ROLES_CAMBIADOS` | `PATCH /usuarios/{id}` (solo si cambia `roles`) |
+| `USUARIO_DESACTIVADO` | `DELETE /usuarios/{id}` |
+| `USUARIO_REACTIVADO` | `POST /usuarios/{id}/reactivar` |
+
+**Diferidos**: `SESION_INICIADA` y `SESION_FALLIDA` pasan a un futuro módulo/contrato de autenticación (depende de P-007). No forman parte de `contracts/usuarios.contract.json`.
 
 ## 8. Modelo de datos (referencial, backend)
 
@@ -111,4 +124,4 @@ Tablas sin sufijos de capa:
 
 ## 11. Pendientes del módulo
 
-- P-007: múltiples roles por usuario y mecanismo de autenticación (local vs. SSO Microsoft/Google).
+- P-007: múltiples roles por usuario, cookie de sesión vs. SSO (Microsoft/Google), reglas `ULTIMO_ADMIN` y `AUTO_DESACTIVACION`, lectura de usuarios para `GERENCIA`.

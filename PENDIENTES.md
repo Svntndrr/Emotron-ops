@@ -37,7 +37,12 @@ Estados: `ABIERTO` | `EN VALIDACIÓN` | `RESUELTO` (con enlace a doc en `docs/le
 - **Impacto**: infraestructura, backend PDF, NFR de respaldo diario.
 - **Responsable**: TI Emotron + Gerencia. **Estado**: ABIERTO
 
-## P-007 · Usuarios: roles múltiples y autenticación
-- **Pregunta**: ¿Un usuario puede tener varios roles (ej: Compras + Bodega)? ¿Login con contraseña local o SSO (Microsoft 365 / Google Workspace)? ¿GERENCIA necesita ver usuarios en solo lectura?
-- **Impacto**: módulo `usuarios` (contrato asume roles múltiples y cookie de sesión como `[INFERENCIA]`).
+## P-007 · Usuarios: roles múltiples, autenticación y reglas de administración
+- **Sub-puntos** (todos marcados `[INFERENCIA]` en spec/contrato de `usuarios`):
+  - **P-007.a · Multi-rol**: ¿Un usuario puede tener varios roles (ej: Compras + Bodega)?
+  - **P-007.b · Cookie vs. SSO**: ¿Login con contraseña local + cookie de sesión, o SSO (Microsoft 365 / Google Workspace)? Define el futuro módulo/contrato de autenticación y los eventos `SESION_INICIADA` / `SESION_FALLIDA`.
+  - **P-007.c · `ULTIMO_ADMIN`**: ¿Se bloquea desactivar o quitar `ADMIN` al último administrador activo?
+  - **P-007.d · `AUTO_DESACTIVACION`**: ¿Se impide que un admin se desactive a sí mismo?
+  - **P-007.e · Lectura Gerencia**: ¿`GERENCIA` necesita ver el listado de usuarios en solo lectura?
+- **Impacto**: módulo `usuarios` (spec 0.1.1, contrato 0.1.1) y futuro módulo de autenticación.
 - **Responsable**: Gerencia + TI Emotron. **Estado**: ABIERTO

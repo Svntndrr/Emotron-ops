@@ -16,7 +16,7 @@ alwaysApply: false
 - Movimientos de stock (reserva, recepción, salida a proyecto, ajuste) dentro de transacciones de base de datos.
 - Usar bloqueo de filas (`SELECT ... FOR UPDATE` o equivalente) para evitar sobreconsumo concurrente.
 - Stock como libro de movimientos (ledger) + saldo derivado; nunca sobrescribir saldo sin movimiento asociado.
-- Definición de físico vs. comprometido vs. disponible: `[PENDIENTE]` (ver `PENDIENTES.md` #1).
+- Definición de físico vs. comprometido vs. disponible: `[PENDIENTE]` (ver `PENDIENTES.md` P-001).
 
 ## Auditoría
 - Toda acción de escritura registra: **quién** (usuario_id), **cuándo** (timestamp UTC), **qué** (entidad, id, acción, valores antes/después), **desde dónde** (IP/user-agent si aplica).
@@ -27,12 +27,12 @@ alwaysApply: false
   - Ej: `Orden de Compra 1234 - ACME LTDA.pdf`.
   - Sanitizar caracteres inválidos de sistema de archivos (`/ \ : * ? " < > |`).
 - Generar solo tras aprobación gerencial registrada.
-- Ruta de guardado configurable por variable de entorno (destino final `[PENDIENTE]`, ver `PENDIENTES.md` #6).
+- Ruta de guardado configurable por variable de entorno (destino final `[PENDIENTE]`, ver `PENDIENTES.md` P-006).
 
 ## Integración Laudus
 - Toda comunicación pasa por la interfaz `LaudusClient`. Implementaciones:
   - `MockLaudusClient` (inicial, por defecto en desarrollo/tests).
-  - `HttpLaudusClient` (cuando existan endpoints y sandbox confirmados, `PENDIENTES.md` #5).
+  - `HttpLaudusClient` (cuando existan endpoints y sandbox confirmados, `PENDIENTES.md` P-005).
 - **Patrón Outbox**: la operación de negocio y el registro en `laudus_outbox` se escriben en la misma transacción. Un worker procesa la cola con reintentos exponenciales, `idempotency_key` por evento y estados `PENDIENTE | ENVIADO | ERROR | DESCARTADO`.
 - Nunca llamar a Laudus dentro de la transacción de negocio ni desde el frontend.
 - Credenciales solo en variables de entorno / gestor de secretos; nunca en el repo.
@@ -41,4 +41,5 @@ alwaysApply: false
 - Tablas SQL en snake_case plural **sin sufijos de capa** (`usuarios`, `ordenes_compra`, `laudus_outbox`).
 - Respuestas y errores exactamente como en `contracts/`. Formato de error: `{ "error": { "code", "message", "details" } }`.
 - Listados con paginación e índices para cumplir NFR <2s.
+- **Orden de registro de rutas**: rutas literales antes que rutas con parámetro. En particular, `/usuarios/me` debe registrarse **antes** que `/usuarios/{id}`; de lo contrario `me` se interpreta como `id`.
 - Lógica de negocio no aprobada → `PENDIENTES.md`, no implementar supuestos.
